@@ -25,7 +25,11 @@ How can we provide a unified, acessible medical info experience to the user, tha
 - extract and chunk aproved PDF material, create embeddings and retrieve relevant passages from pinecone with page level metadata.
 
 2. Use external research when appropriate
-- Route requests to tavily when local coverage is insifficient or freshness matters; display source links and different external material.
+- route requests to tavily when local coverage is insifficient or freshness matters; display source links and different external material.
 
 3. Support multiple input modalities
+- accept text, spoken questions, uploaded pics, and camera captures. Return readable answers and optional speech playback.
+
 4. Keep human centred safety boundary
+-  describe potential explanations, acknowledge uncertainity, flag urgent symptoms and direct clinical decisions to qualified professionals.
+
