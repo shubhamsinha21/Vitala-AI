@@ -1,0 +1,9 @@
+from functools import lru_cache # used while making the function cacheable
+from pinecone import Pinecone, ServerlessSpec
+from app.config import settings
+from langchain_groq import ChatGroq
+
+def clients():
+    if not settings.groq_api_key or not settings.pinecone_api_key:
+        raise ValueError("API keys for Groq and Pinecone must be set in the environment variables.")    
+    return ChatGroq(api_key=settings.groq_api_key, model=settings.groq_chat_model), Pinecone(api_key=settings.pinecone_api_key)
