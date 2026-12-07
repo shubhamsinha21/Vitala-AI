@@ -62,3 +62,4 @@ source .venv/bin/activate
 uv add -r requirements.txt
 ```
 
+Note - Fastapi needs template folder to access the .html file
