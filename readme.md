@@ -33,3 +33,22 @@ How can we provide a unified, acessible medical info experience to the user, tha
 4. Keep human centred safety boundary
 -  describe potential explanations, acknowledge uncertainity, flag urgent symptoms and direct clinical decisions to qualified professionals.
 
+## Structure:
+
+```
+User (Text, voice, camera, image)
+|
+Frontend (HTML, Css , Js)
+|
+FastAPI (Validation, Session, API)
+|
+Langgraph (Retrieve, decide, respond)
+|
+PDF -> Pinecone (Preprocessing, embeddings, similarity search and cited reference passages)
+|
+Tavily search (external info when refernce is inadequate)
+|
+OpenAI services (language generation, image interpretation, speech recognition, speech analysis)
+|
+Response to user (plain lang explanation, supporting sources, safety quidance)
+```
