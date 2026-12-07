@@ -48,7 +48,17 @@ PDF -> Pinecone (Preprocessing, embeddings, similarity search and cited referenc
 |
 Tavily search (external info when refernce is inadequate)
 |
-OpenAI services (language generation, image interpretation, speech recognition, speech analysis)
+GROQ services (language generation, image interpretation, speech recognition, speech analysis)
 |
 Response to user (plain lang explanation, supporting sources, safety quidance)
 ```
+
+## Guidelines
+
+```
+uv venv ''name of environment''
+source .venv/bin/activate
+
+uv add -r requirements.txt
+```
+
