@@ -63,3 +63,14 @@ uv add -r requirements.txt
 ```
 
 Note - Fastapi needs template folder to access the .html file
+
+Note - Pinecone stores everything in cloud
+
+Note - command to untract file from github
+
+```
+git rm --cached todo.md
+git add filename
+git commit -m 'msg'
+git push
+```
