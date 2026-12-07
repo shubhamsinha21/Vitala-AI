@@ -8,6 +8,9 @@ pydantic-settings>=2,<3
 langgraph>=0.3,<2
 langchain-groq>=0.3,<2
 
+langchain-huggingface>=0.1,<2
+sentence-transformers>=3,<6
+
 pinecone>=6,<9
 tavily-python>=0.5,<1
 
