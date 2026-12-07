@@ -1,0 +1,31 @@
+## AI powered health info platform
+- a multimodal medical info assistant that brings together curated reference content, external research, conversationsal AI, voice interaction and visual understanding on one go.
+
+1. knowledge grounded answers
+2. agent orchaestration
+3. voice + image
+4. source trace
+
+## Problem statement
+- People seeking a health info face a fragmented experience: complex materials, unauthentic online sources anbd limited support for communicating symptoms.
+
+1. Info fragments
+2. Uncertain source quality
+3. Missing content
+4. Slow info discovery
+5. Interaction barriers
+6. Risk of overconfidence
+
+### Core challenge: 
+How can we provide a unified, acessible medical info experience to the user, that retrieves relevant evidence, multiple input formats, and communicates limitations clearly.
+
+### Proposed approach:
+1. Ground responses in a knowledge base
+
+- extract and chunk aproved PDF material, create embeddings and retrieve relevant passages from pinecone with page level metadata.
+
+2. Use external research when appropriate
+- Route requests to tavily when local coverage is insifficient or freshness matters; display source links and different external material.
+
+3. Support multiple input modalities
+4. Keep human centred safety boundary
