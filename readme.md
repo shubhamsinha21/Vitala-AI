@@ -74,3 +74,6 @@ git add filename
 git commit -m 'msg'
 git push
 ```
+
+### memory.db - is a local database and it will get created in our directory.
+
