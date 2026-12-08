@@ -17,6 +17,25 @@ create an interactive medical information experience.
 
 ------------------------------------------------------------------------
 
+## 🎥 Project Demo
+
+Watch Vitala AI in action:
+
+[![Vitala AI Demo](docs/images/vitala-demo-thumbnail.png)](YOUR_YOUTUBE_VIDEO_URL)
+
+**[▶ Watch Full Demo](YOUR_YOUTUBE_VIDEO_URL)**
+
+## 🖼️ Application Screenshots
+
+### 1. Main Chat Interface
+![Vitala AI Chat Interface](docs/images/vitala-chat.png)
+
+### 2. Image Analysis
+![Vitala AI Image Analysis](docs/images/vitala-image-analysis.png)
+
+### 3. Voice Interaction
+![Vitala AI Voice Interaction](docs/images/vitala-voice.png)
+
 ## Overview
 
 Finding reliable and understandable medical information can be
@@ -89,6 +108,8 @@ professional medical advice, diagnosis, or treatment.
 
 ## Technology Stack
 
+```
+
   Component                    Technology
   ---------------------------- -------------------------------------------------
   Backend                      Python, FastAPI
@@ -107,6 +128,8 @@ professional medical advice, diagnosis, or treatment.
   Data Validation              Pydantic
 
 ------------------------------------------------------------------------
+
+```
 
 ## System Architecture
 
@@ -149,32 +172,47 @@ model → Visual description → Chat workflow
 ## Project Structure
 
 ``` text
+## 📁 Project Structure
+
+```text
 Vitala-AI/
 │
-├── app/
-│   ├── main.py
-│   ├── config.py
-│   ├── agent.py
-│   └── ...
+├── .venv/                       # Virtual environment
 │
-├── static/
-│   ├── app.js
-│   ├── style.css
-│   ├── vitala-logo.png
-│   └── vitala-icon.png
+├── app/                         # Core application package
+│   ├── __init__.py
+│   ├── agent.py                 # AI agent and LangGraph workflow
+│   ├── config.py                # Application configuration
+│   ├── knowledge.py             # Medical knowledge retrieval
+│   └── main.py                  # FastAPI application and API endpoints
+│
+├── data/                        # Medical knowledge source documents
+│   └── Medical_book.pdf
+│
+├── docs/                        # Project documentation and visuals
+│   ├── images/                  # Application screenshots and images
+│   └── workflow.png             # Agent workflow diagram
+│
+├── static/                      # Frontend static assets
+│   ├── app.js                   # Frontend JavaScript
+│   ├── style.css                # Application styling
+│   ├── vitala-icon.png          # Application icon
+│   └── vitala-logo.png          # Application logo
 │
 ├── templates/
-│   └── index.html
+│   └── index.html               # Main frontend interface
 │
-├── data/
-│   └── ...
-│
-├── .env
-├── .env.example
-├── .gitignore
-├── pyproject.toml
-├── uv.lock
-└── README.md
+├── .env                         # Environment variables and API credentials
+├── .gitignore                   # Git ignored files configuration
+├── .python-version              # Python version configuration
+├── ingest.py                    # Medical document ingestion script
+├── medical_memory...            # SQLite database files
+├── pyproject.toml               # Project dependencies and configuration
+├── README.md                    # Project documentation
+├── requirements.txt             # Python requirements
+├── test.py                      # Tests
+├── todo.md                      # Project TODO list
+└── uv.lock                      # Locked dependency versions
 ```
 
 *The structure above is illustrative. Keep the actual filenames and
@@ -287,6 +325,7 @@ Vitala AI is intended for educational and informational purposes.
 
 ------------------------------------------------------------------------
 
+
 ## Security & Project Access
 
 This project is currently intended for local execution and controlled
@@ -294,8 +333,7 @@ portfolio demonstrations.
 
 -   API credentials are stored in environment variables.
 -   The backend validates the application's custom access token.
--   The repository should contain `.env.example`, not actual
-    credentials.
+-   The repository should not contain `.env`
 -   The application is not intended to be publicly accessible at this
     stage.
 -   Free-tier API quotas are used for development and demonstration.
@@ -328,21 +366,12 @@ the application's major features and user experience.
 
 ------------------------------------------------------------------------
 
-## Future Improvements
 
-Potential future enhancements include:
+**A couple of important notes:**
+- `Medical_book.pdf` and the `medical_memory...` filenames are shortened in your screenshot, so confirm their exact names before finalizing those entries.
+- `.env` and `.venv/` should be excluded from GitHub. Never upload your API keys or credentials.
+- Keep your demo screenshots inside `docs/images/` and reference them in the Demo section using paths such as `docs/images/vitala-chat.png`.
 
--   Improved medical document coverage.
--   More advanced agent routing and retrieval strategies.
--   Better source relevance and citation handling.
--   Expanded multilingual voice interaction.
--   Improved conversation management.
--   More comprehensive evaluation of answer quality and retrieval
-    performance.
--   Stronger authentication and access controls before any public
-    deployment.
-
-------------------------------------------------------------------------
 
 ## Disclaimer
 
