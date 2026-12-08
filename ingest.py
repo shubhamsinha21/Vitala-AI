@@ -2,7 +2,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import fitz
-from app.knowledge import ensure_index, embed
+from app.knowledge import ensure_index, embed_documents
 
 # chunking of data
 def chunks(text, size=1100, overlap=100):
@@ -27,14 +27,14 @@ def main():
                 key = hashlib.sha256(f'{pdf.name}:{page_number}:{part}:{content}'.encode()).hexdigest()
                 batch.append((key,content,{'page':page_number,'text':content,'file':pdf.name}))
                 if len(batch) >= 50:
-                    vectors = embed([b[1] for b in batch])
+                    vectors = embed_documents([b[1] for b in batch])
                     index.upsert(vectors=[{'id':b[0],'values':v,'metadata':b[2]} for b,v in zip(batch,vectors)])
                     batch=[]
             
             if page_number % 50 == 0:
                 print(f'Indexed pages: {page_number}/{len(doc)}',flush=True)
         if batch:
-            vectors = embed([b[1] for b in batch])
+            vectors = embed_documents([b[1] for b in batch])
             index.upsert(vectors=[{'id':b[0],'values':v,'metadata':b[2]} for b,v in zip(batch,vectors)])
     print('Ingestion complete')
 
