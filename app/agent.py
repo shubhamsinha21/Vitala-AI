@@ -43,5 +43,14 @@ def route(state):
     # search if the kb is missinh/weak or question asks for current recommendations.
     current = any(w in state['question'].lower() for w in ['latest','current','2026','guideline','updated','new treatment'])
     return {'route': 'web' if current or not state['kb'] or state['kb'][0]['score'] < 0.62 else 'answer'}
+
+def web_search(state):
+    if not settings.tavily_api_key:
+        return {'web': []}
+    try:
+        data = TavilyClient(api_key=settings.tavily_api_key).search(query=state['question']+' clinical guidance',search_depth='basic',max_results=4)
+        return {'web':[{'title':x.get('title',''),'url':x.get('url',''),'content':x.get('content','')[:1200]} for x in data.get('results',[])]}
+    except Exception:
+        return {'web': []}
     
     
