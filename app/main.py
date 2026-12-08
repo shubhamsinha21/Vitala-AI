@@ -82,6 +82,56 @@ def inspect_image(data):
 def home():
     return (ROOT/'templates'/'index.html').read_text(encoding='utf-8')
 
-@app.get('/app/health')
+# for checking health of application, whether running or not
+@app.get('/app/health') 
 def health():
     return {'status':'ok','configured':bool(settings.openai_api_key and settings.pinecone_api_key),'tavily':bool(settings.tavily_api_key)}
+
+# chat route
+@app.post('/api/chat')
+def chat(
+    payload: ChatRequest,
+    authorization: str | None = Header(default=None),
+    conversation_id: str | None = Header(default=None, alias='X-Conversation-ID')
+):
+    auth(authorization)
+    
+    if not settings.groq_api_key or not settings.pinecone_api_key:
+        raise HTTPException(503,'Set OPENAI_API_KEY and PINECONE_API_KEY in .env')
+    
+    history=[x for x in payload.history if x.get('role') in ('user','assistant') and isinstance(x.get('content'),str)][:10]
+    
+    # sqlite persistent memory: reuse the same conversation thread
+    thread_id = conversation_id or str(uuid4())
+    config = {"configurable": {"thread_id": thread_id}}
+    
+    try:
+        observation=inspect_image(payload.image_data)
+
+        state=graph.invoke(
+            {
+                'question':payload.message,
+                'history':history,
+                'image_description':observation,
+                'kb':[],
+                'web':[],
+                'answer':'',
+                'route':''
+            },
+            config=config
+        )
+        
+        return {
+            'answer':state['answer'],
+            'sources': [{'type':'pdf','page':x['page'],'score':x['score']} for x in state['kb']]+[{'type':'web','url':x['url'],'title':x['title']} for x in state['web']],
+            'tools': ['pinecone']+(['tavily'] if state['route']=='web' and settings.tavily_api_key else [])+(['vision'] if observation else []),
+            'conversation_id':thread_id
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print('Chat error:',repr(exc),flush=True)
+        raise HTTPException(502,'AI service failed. Check server logs, credentials, Pinecone index, and connectivity.')
+
+
+    
