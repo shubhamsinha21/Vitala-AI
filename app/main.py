@@ -39,53 +39,6 @@ def auth(authorization: str | None):
     if settings.api_token and not secrets.compare_digest(authorization or '',f'Bearer {settings.api_token}'):
         raise HTTPException(status_code=401,detail='Invalid API token')
 
-def inspect_image(data):
-    if not data:
-        return ''
-    
-    if len(data) > 6_700_000:
-        raise HTTPException(400, 'Image exceeds 5 MB')
-    
-    try:
-        header,payload=data.split(',',1)
-        
-        mime=header.split(';')[0].split(':')[1]
-        
-        raw=base64.b64decode(payload,validate=True)
-        
-        if mime not in ('image/jpeg','image/png','image/webp') or len(raw)>5_000_000:
-            raise ValueError('Only JPEG/PNG/WebP under 5MB supported')
-        
-    except (ValueError,IndexError) as exc:
-        
-        raise HTTPException(status_code=400,detail=f'Invalid image: {exc}')
-    
-    client = ChatGroq(
-        model=settings.groq_vision_model,
-        api_key=settings.groq_api_key,
-        timeout=45,
-        max_retries=1
-    )
-    
-    # groq vision model
-    result = client.invoke([
-        HumanMessage(
-            content=[
-                {
-                    'type': 'text',
-                    'text': 'Describe only objectively visible medical-relevant features. Do not diagnose, estimate severity, or assert absence of illness. If image unclear, say so.'
-                },
-                {
-                    'type': 'image_url',
-                    'image_url': {
-                        'url': data
-                    }
-                }
-            ]
-        )
-    ])
-    
-    return result.content or ''
 
 # helper function for resizing image to make it suitable for groq vision model
 
@@ -122,6 +75,142 @@ def resize_image(image_bytes: bytes, max_pixels: int = 30_000_000) -> bytes:
     )
 
     return output.getvalue()
+
+
+def inspect_image(data: str) -> str:
+    """
+    Validate, resize and analyze an uploaded image using Groq Vision.
+
+    - Accepts JPEG, PNG and WebP.
+    - Enforces a 5 MB original image limit.
+    - Resizes images exceeding 30 million pixels.
+    - Preserves aspect ratio and image orientation.
+    """
+
+    # 1. Validate the data URL
+    if not data or "," not in data:
+        raise HTTPException(400, "Invalid image data")
+
+    try:
+        header, payload = data.split(",", 1)
+        mime_type = header.split(";")[0].replace("data:", "").lower()
+
+        allowed_types = {
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        }
+
+        if mime_type not in allowed_types:
+            raise HTTPException(400, "Unsupported image format")
+
+        # 2. Check encoded size before decoding
+        if len(payload) > 7_000_000:
+            raise HTTPException(400, "Image exceeds 5 MB")
+
+        image_bytes = base64.b64decode(payload, validate=True)
+
+        if len(image_bytes) > 5 * 1024 * 1024:
+            raise HTTPException(400, "Image exceeds 5 MB")
+
+        # 3. Open and validate image
+        with Image.open(io.BytesIO(image_bytes)) as original:
+            original.verify()
+
+        with Image.open(io.BytesIO(image_bytes)) as original:
+            # Apply EXIF orientation before checking dimensions
+            image = ImageOps.exif_transpose(original)
+            image.load()
+
+            # Convert to RGB for JPEG output
+            image = image.convert("RGB")
+
+            # 4. Resize if image exceeds Groq's pixel limit
+            max_pixels = 30_000_000
+
+            width, height = image.size
+            total_pixels = width * height
+
+            if total_pixels > max_pixels:
+                scale = (max_pixels / total_pixels) ** 0.5
+
+                new_width = max(1, int(width * scale))
+                new_height = max(1, int(height * scale))
+
+                image = image.resize(
+                    (new_width, new_height),
+                    Image.Resampling.LANCZOS
+                )
+
+            # 5. Encode the processed image as JPEG
+            output = io.BytesIO()
+
+            image.save(
+                output,
+                format="JPEG",
+                quality=90,
+                optimize=True
+            )
+
+            processed_bytes = output.getvalue()
+
+        encoded_image = base64.b64encode(
+            processed_bytes
+        ).decode("utf-8")
+
+        image_url = f"data:image/jpeg;base64,{encoded_image}"
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            400,
+            "Invalid, corrupted or unsupported image"
+        )
+
+    # 6. Send the processed image to Groq Vision
+    try:
+        vision_llm = ChatGroq(
+            model=settings.groq_vision_model,
+            api_key=settings.groq_api_key,
+            timeout=45,
+            max_retries=1
+        )
+
+        message = HumanMessage(
+            content=[
+                {
+                    "type": "text",
+                    "text": (
+                        "Analyze this medical image carefully. "
+                        "Describe only visible observations and relevant "
+                        "features. Do not provide a definitive diagnosis. "
+                        "Mention limitations and recommend professional "
+                        "medical evaluation where appropriate."
+                    )
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": image_url
+                    }
+                }
+            ]
+        )
+
+        result = vision_llm.invoke([message])
+
+        return result.content or ""
+
+    except Exception as exc:
+        print("Vision analysis error:", repr(exc), flush=True)
+
+        raise HTTPException(
+            502,
+            "Image analysis service unavailable"
+        )
+
 
 # lets define routes
 
