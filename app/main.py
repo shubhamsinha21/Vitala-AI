@@ -164,3 +164,102 @@ async def transcribe(file:UploadFile=File(...),authorization:str|None=Header(def
 
     except Exception:
         raise HTTPException(502,'Speech transcription unavailable')
+
+
+# speak route
+@app.post('/api/speak')
+
+def speak(
+    payload: dict,
+    authorization: str | None = Header(default=None)
+):
+    auth(authorization)
+
+    text = str(payload.get('text', ''))[:3000]
+
+    if not text.strip():
+        raise HTTPException(400, 'Missing text')
+
+    try:
+        # Replaced OpenAI with Groq
+        from groq import Groq
+        import wave
+
+        client = Groq(
+            api_key=settings.groq_api_key,
+            timeout=45
+        )
+
+        # Orpheus supports a maximum of 200 characters per request.
+        # Split longer text into manageable chunks.
+        chunks = []
+        remaining = text.strip()
+
+        while remaining:
+            if len(remaining) <= 200:
+                chunks.append(remaining)
+                break
+
+            split_at = remaining.rfind(' ', 0, 201)
+
+            if split_at <= 0:
+                split_at = 200
+
+            chunks.append(remaining[:split_at].strip())
+            remaining = remaining[split_at:].strip()
+
+        # Generate speech using Groq Orpheus TTS
+        audio_chunks = []
+
+        for chunk in chunks:
+            speech = client.audio.speech.create(
+                model='canopylabs/orpheus-v1-english',
+                voice='troy',
+                input=chunk,
+                response_format='wav'
+            )
+
+            audio_chunks.append(speech.content)
+
+        # Combine individual WAV chunks into one WAV file
+        output = io.BytesIO()
+        audio_params = None
+
+        with wave.open(output, 'wb') as combined:
+            for audio_data in audio_chunks:
+                with wave.open(io.BytesIO(audio_data), 'rb') as part:
+
+                    params = part.getparams()
+
+                    current_params = (
+                        params.nchannels,
+                        params.sampwidth,
+                        params.framerate,
+                        params.comptype,
+                        params.compname
+                    )
+
+                    if audio_params is None:
+                        audio_params = current_params
+
+                        combined.setnchannels(params.nchannels)
+                        combined.setsampwidth(params.sampwidth)
+                        combined.setframerate(params.framerate)
+                        combined.setcomptype(
+                            params.comptype,
+                            params.compname
+                        )
+
+                    elif audio_params != current_params:
+                        raise ValueError('Incompatible audio formats')
+
+                    combined.writeframes(part.readframes(part.getnframes()))
+
+        # Returning WAV instead of MP3
+        return Response(
+            content=output.getvalue(),
+            media_type='audio/wav'
+        )
+
+    except Exception:
+        raise HTTPException(502, 'Speech synthesis unavailable')
