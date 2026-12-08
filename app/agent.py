@@ -89,6 +89,21 @@ def answer(state):
     
     return {'answer': response.content }
 
+# defining graph objects
+
+builder = StateGraph(State)
+builder.add_node('retrieve', retrieve)
+builder.add_node('route',route)
+builder.add_node('web',web_search)
+builder.add_node('answer',answer)
+builder.set_entry_point('retrieve')
+builder.add_edge('retrieve','route')
+
+builder.add_conditional_edges('route', lambda s:s['route'], {'web': 'web', 'answer': 'answer'})
+builder.add_edge('web','answer')
+builder.add_edge('answer',END)
+
+
 
 
 
