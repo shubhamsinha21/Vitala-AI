@@ -11,12 +11,6 @@ def clients():
         raise ValueError("API keys for Groq and Pinecone must be set in the environment variables.")    
     return ChatGroq(api_key=settings.groq_api_key, model=settings.groq_chat_model), Pinecone(api_key=settings.pinecone_api_key)
 
-def ensure_index():
-    _, pc = clients()
-    if not pc.has_index(settings.pinecone_index):
-        pc.create_index(name=settings.pinecone_index, dimension=1536, metric="cosine", spec=ServerlessSpec(cloud='aws', region='us-east-1'))
-    return pc.Index(settings.pinecone_index)
-
 @lru_cache(maxsize=1)
 def embedding_client():
     return HuggingFaceEmbeddings(
@@ -35,6 +29,23 @@ def embed_query(query):
         f"query: {query}"
     )
     
+def ensure_index():
+    _, pc = clients()
+    
+    # E5 Small produces 384-dimensional vectors
+    if not pc.has_index(settings.pinecone_index):
+        pc.create_index(
+            name=settings.pinecone_index,
+            dimension=384,
+            metric="cosine",
+            spec=ServerlessSpec(
+                cloud="aws",
+                region="us-east-1"
+            )
+        )
+
+    return pc.Index(settings.pinecone_index)
+
     
 def search_kb(query, top_k=5):
     index = ensure_index()
