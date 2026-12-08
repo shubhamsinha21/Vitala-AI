@@ -12,6 +12,7 @@ from langchain_groq import ChatGroq
 from uuid import uuid4
 from app.config import settings
 from app.agent import graph
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
 # redirects fastapi to template and static files
 
@@ -24,9 +25,53 @@ app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1,max_length=4000) # length of msg
     history: list[dict[str,str]] = Field(default_factory=list,max_length=10)
-    image_data: str | None = None
+    image_data: str | None = None 
     
 # authentication
 def auth(authorization: str | None):
     if settings.api_token and not secrets.compare_digest(authorization or '',f'Bearer {settings.api_token}'):
         raise HTTPException(status_code=401,detail='Invalid API token')
+
+def inspect_image(data):
+    if not data:
+        return ''
+    try:
+        header,payload=data.split(',',1)
+        
+        mime=header.split(';')[0].split(':')[1]
+        
+        raw=base64.b64decode(payload,validate=True)
+        
+        if mime not in ('image/jpeg','image/png','image/webp') or len(raw)>5_000_000:
+            raise ValueError('Only JPEG/PNG/WebP under 5MB supported')
+        
+    except (ValueError,IndexError) as exc:
+        
+        raise HTTPException(status_code=400,detail=f'Invalid image: {exc}')
+    
+    client = ChatGroq(
+        model=settings.groq_vision_model,
+        api_key=settings.groq_api_key,
+        timeout=45,
+        max_retries=1
+    )
+    
+    # groq vision model
+    result = client.invoke([
+        HumanMessage(
+            content=[
+                {
+                    'type': 'text',
+                    'text': 'Describe only objectively visible medical-relevant features. Do not diagnose, estimate severity, or assert absence of illness. If image unclear, say so.'
+                },
+                {
+                    'type': 'image_url',
+                    'image_url': {
+                        'url': data
+                    }
+                }
+            ]
+        )
+    ])
+    
+    return result.content or ''
