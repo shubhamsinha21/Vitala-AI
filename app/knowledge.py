@@ -13,5 +13,7 @@ def ensure_index():
     if not pc.has_index(settings.pinecone_index):
         pc.create_index(name=settings.pinecone_index, dimensio=1536, metric="cosine", spec=ServerlessSpec(cloud='aws', region='us-east-1'))
     return pc.Index(settings.pinecone_index)
-                        
-        
+
+def embed(texts):
+    ai, _ = clients()
+    return [x.embedding for x in ai.embeddings.create(model=settings.groq_embed_model, input=texts).data]
