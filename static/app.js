@@ -5,6 +5,7 @@ let history = [],
   audioChunks = [],
   cameraStream = null,
   lastAnswer = "";
+
 const headers = () => {
   const h = {};
   const token = $("token").value.trim();
@@ -155,8 +156,9 @@ $("listen").onclick = async () => {
       body: JSON.stringify({ text: lastAnswer }),
     });
     if (!r.ok) {
-    const error = await r.json();
-    throw Error(error.detail || "Speech unavailable");}
+      const error = await r.json();
+      throw Error(error.detail || "Speech unavailable");
+    }
     const url = URL.createObjectURL(await r.blob());
     const audio = new Audio(url);
     audio.onended = () => URL.revokeObjectURL(url);
