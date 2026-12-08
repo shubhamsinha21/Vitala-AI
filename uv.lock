@@ -9,6 +9,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "certifi" },
     { name = "fastapi" },
+    { name = "groq" },
     { name = "httpx" },
     { name = "langchain-groq" },
     { name = "langchain-huggingface" },
@@ -28,6 +29,7 @@ dependencies = [
 requires-dist = [
     { name = "certifi", specifier = ">=2024" },
     { name = "fastapi", specifier = ">=0.115,<1" },
+    { name = "groq", specifier = ">=0.30,<2" },
     { name = "httpx", specifier = ">=0.27,<1" },
     { name = "langchain-groq", specifier = ">=0.3,<2" },
     { name = "langchain-huggingface", specifier = ">=0.1,<2" },
