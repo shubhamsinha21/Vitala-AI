@@ -24,3 +24,14 @@ covers A-B; identify it as historical. Prefer current reputable
 clinical guidance for time-sensitive medical questions. 
 Cite sources with [PDF p.N] or source URLs. If insufficient evidence,
  state it clearly. Avoid claiming a negative image excludes disease.'''
+ 
+# state definition
+class State(TypedDict):
+    question: str
+    history: list
+    image_description: str
+    kb: list
+    web: list
+    answer: str
+    route: str
+    
