@@ -1,4 +1,5 @@
 ## AI powered health info platform
+
 - a multimodal medical info assistant that brings together curated reference content, external research, conversationsal AI, voice interaction and visual understanding on one go.
 
 1. knowledge grounded answers
@@ -7,6 +8,7 @@
 4. source trace
 
 ## Problem statement
+
 - People seeking a health info face a fragmented experience: complex materials, unauthentic online sources anbd limited support for communicating symptoms.
 
 1. Info fragments
@@ -17,9 +19,11 @@
 6. Risk of overconfidence
 
 ### Core challenge: 
+
 How can we provide a unified, acessible medical info experience to the user, that retrieves relevant evidence, multiple input formats, and communicates limitations clearly.
 
 ### Proposed approach:
+
 1. Ground responses in a knowledge base
 
 - extract and chunk aproved PDF material, create embeddings and retrieve relevant passages from pinecone with page level metadata.
@@ -33,7 +37,7 @@ How can we provide a unified, acessible medical info experience to the user, tha
 4. Keep human centred safety boundary
 -  describe potential explanations, acknowledge uncertainity, flag urgent symptoms and direct clinical decisions to qualified professionals.
 
-## Structure:
+## Flow:
 
 ```
 User (Text, voice, camera, image)
@@ -53,6 +57,27 @@ GROQ services (language generation, image interpretation, speech recognition, sp
 Response to user (plain lang explanation, supporting sources, safety quidance)
 ```
 
+## Structure
+
+- `app/config.py` — environment and Conda SSL certificate workaround
+- `app/knowledge.py` — Pinecone vector retrieval
+- `app/agent.py` — LangGraph retrieve → route → Tavily (when needed) → answer
+- `app/main.py` — FastAPI, multimodal image observations, Whisper and TTS endpoints
+- `ingest.py` — chunk and embed every readable PDF page
+- `templates/index.html` — UI
+- `static/style.css`, `static/app.js` — styles and browser controls
+- `data/medical_book.pdf` — user-supplied reference PDF
+
+## Troubleshooting
+
+- **Connecting / checking**: run `uvicorn` and open `/api/health` first. Check browser console and backend terminal.
+- **401**: if `API_TOKEN` is configured, enter it in the UI's API access section. Do not expose this token in a public browser deployment.
+- **502**: inspect backend terminal; verify OpenAI/Pinecone keys, Pinecone service availability, embedding dimension and SSL certificate.
+- **Camera/microphone**: browser permissions and localhost or HTTPS required.
+- **No KB results**: run `python ingest.py` and wait for successful completion; ensure same index and API keys.
+- **Tavily**: optional but needed for external fallback. Without its key, external search is disabled.
+
+
 ## Guidelines
 
 ```
@@ -60,6 +85,10 @@ uv venv ''name of environment''
 source .venv/bin/activate
 
 uv add -r requirements.txt
+
+python ingest.py --pdf data/Medical_book.pdf
+
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Note - Fastapi needs template folder to access the .html file
