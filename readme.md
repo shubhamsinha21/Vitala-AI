@@ -25,17 +25,6 @@ Watch Vitala AI in action:
 
 **[▶ Watch Full Demo](YOUR_YOUTUBE_VIDEO_URL)**
 
-## 🖼️ Application Screenshots
-
-### 1. Main Chat Interface
-![Vitala AI Chat Interface](docs/images/vitala-chat.png)
-
-### 2. Image Analysis
-![Vitala AI Image Analysis](docs/images/vitala-image-analysis.png)
-
-### 3. Voice Interaction
-![Vitala AI Voice Interaction](docs/images/vitala-voice.png)
-
 ## Overview
 
 Finding reliable and understandable medical information can be
@@ -296,6 +285,8 @@ start interacting with the assistant.
 
 ## API Endpoints
 
+```
+
   Method   Endpoint            Purpose
   -------- ------------------- --------------------------------------------
   GET      `/`                 Serves the web application
@@ -307,6 +298,8 @@ start interacting with the assistant.
 Protected API endpoints use backend token verification.
 
 ------------------------------------------------------------------------
+
+```
 
 ## Medical Safety & Limitations
 
