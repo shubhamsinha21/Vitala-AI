@@ -3,7 +3,7 @@ import base64
 import io
 import secrets
 from pathlib import Path
-from  fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from  fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import  HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,6 +28,9 @@ class ChatRequest(BaseModel):
     history: list[dict[str,str]] = Field(default_factory=list,max_length=10)
     image_data: str | None = None 
     
+class SpeakRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+    
 # authentication
 def auth(authorization: str | None):
     if settings.api_token and not secrets.compare_digest(authorization or '',f'Bearer {settings.api_token}'):
@@ -36,6 +39,10 @@ def auth(authorization: str | None):
 def inspect_image(data):
     if not data:
         return ''
+    
+    if len(data) > 6_700_000:
+        raise HTTPException(400, 'Image exceeds 5 MB')
+    
     try:
         header,payload=data.split(',',1)
         
@@ -86,7 +93,7 @@ def home():
 # for checking health of application, whether running or not
 @app.get('/app/health') 
 def health():
-    return {'status':'ok','configured':bool(settings.openai_api_key and settings.pinecone_api_key),'tavily':bool(settings.tavily_api_key)}
+    return {'status':'ok','configured':bool(settings.groq_api_key and settings.pinecone_api_key),'tavily':bool(settings.tavily_api_key)}
 
 # chat route
 @app.post('/api/chat')
@@ -98,7 +105,7 @@ def chat(
     auth(authorization)
     
     if not settings.groq_api_key or not settings.pinecone_api_key:
-        raise HTTPException(503,'Set OPENAI_API_KEY and PINECONE_API_KEY in .env')
+        raise HTTPException(503,'Set GROQ_API_KEY and PINECONE_API_KEY in .env')
     
     history=[x for x in payload.history if x.get('role') in ('user','assistant') and isinstance(x.get('content'),str)][:10]
     
@@ -167,99 +174,39 @@ async def transcribe(file:UploadFile=File(...),authorization:str|None=Header(def
 
 
 # speak route
-@app.post('/api/speak')
 
+@app.post('/api/speak')
 def speak(
-    payload: dict,
+    payload: SpeakRequest,
     authorization: str | None = Header(default=None)
 ):
     auth(authorization)
 
-    text = str(payload.get('text', ''))[:3000]
+    text = payload.text.strip()
 
-    if not text.strip():
+    if not text:
         raise HTTPException(400, 'Missing text')
 
-    try:
-        # Replaced OpenAI with Groq
-        from groq import Groq
-        import wave
+    if not settings.groq_api_key:
+        raise HTTPException(503, 'Groq API key not configured')
 
-        client = Groq(
+    try:
+        # Groq Orpheus English TTS
+        speech = Groq(
             api_key=settings.groq_api_key,
             timeout=45
+        ).audio.speech.create(
+            model='canopylabs/orpheus-v1-english',
+            voice='troy',
+            input=text,
+            response_format='wav'
         )
 
-        # Orpheus supports a maximum of 200 characters per request.
-        # Split longer text into manageable chunks.
-        chunks = []
-        remaining = text.strip()
-
-        while remaining:
-            if len(remaining) <= 200:
-                chunks.append(remaining)
-                break
-
-            split_at = remaining.rfind(' ', 0, 201)
-
-            if split_at <= 0:
-                split_at = 200
-
-            chunks.append(remaining[:split_at].strip())
-            remaining = remaining[split_at:].strip()
-
-        # Generate speech using Groq Orpheus TTS
-        audio_chunks = []
-
-        for chunk in chunks:
-            speech = client.audio.speech.create(
-                model='canopylabs/orpheus-v1-english',
-                voice='troy',
-                input=chunk,
-                response_format='wav'
-            )
-
-            audio_chunks.append(speech.content)
-
-        # Combine individual WAV chunks into one WAV file
-        output = io.BytesIO()
-        audio_params = None
-
-        with wave.open(output, 'wb') as combined:
-            for audio_data in audio_chunks:
-                with wave.open(io.BytesIO(audio_data), 'rb') as part:
-
-                    params = part.getparams()
-
-                    current_params = (
-                        params.nchannels,
-                        params.sampwidth,
-                        params.framerate,
-                        params.comptype,
-                        params.compname
-                    )
-
-                    if audio_params is None:
-                        audio_params = current_params
-
-                        combined.setnchannels(params.nchannels)
-                        combined.setsampwidth(params.sampwidth)
-                        combined.setframerate(params.framerate)
-                        combined.setcomptype(
-                            params.comptype,
-                            params.compname
-                        )
-
-                    elif audio_params != current_params:
-                        raise ValueError('Incompatible audio formats')
-
-                    combined.writeframes(part.readframes(part.getnframes()))
-
-        # Returning WAV instead of MP3
         return Response(
-            content=output.getvalue(),
+            content=speech.content,
             media_type='audio/wav'
         )
 
-    except Exception:
+    except Exception as exc:
+        print('Speech synthesis error:', repr(exc), flush=True)
         raise HTTPException(502, 'Speech synthesis unavailable')
