@@ -34,4 +34,10 @@ class State(TypedDict):
     web: list
     answer: str
     route: str
+
+# defining nodes (functions)
+def retrieve(state):
+     return {'kb': search_kb(state['question'] + ' ' + state.get('image_description',''))}
+ 
+    
     
