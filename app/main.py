@@ -15,6 +15,9 @@ from app.agent import graph
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from groq import Groq
 
+# adding import for image resizing
+from PIL import Image
+
 # redirects fastapi to template and static files
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -83,6 +86,42 @@ def inspect_image(data):
     ])
     
     return result.content or ''
+
+# helper function for resizing image to make it suitable for groq vision model
+
+def resize_image(image_bytes: bytes, max_pixels: int = 30_000_000) -> bytes:
+    """
+    Resize an image if it exceeds the maximum pixel count.
+    Preserves aspect ratio and converts the result to JPEG.
+    """
+
+    image = Image.open(io.BytesIO(image_bytes))
+    image = image.convert("RGB")
+
+    width, height = image.size
+    total_pixels = width * height
+
+    if total_pixels > max_pixels:
+        scale = (max_pixels / total_pixels) ** 0.5
+
+        new_width = int(width * scale)
+        new_height = int(height * scale)
+
+        image = image.resize(
+            (new_width, new_height),
+            Image.Resampling.LANCZOS
+        )
+
+    output = io.BytesIO()
+
+    image.save(
+        output,
+        format="JPEG",
+        quality=90,
+        optimize=True
+    )
+
+    return output.getvalue()
 
 # lets define routes
 
@@ -210,3 +249,4 @@ def speak(
     except Exception as exc:
         print('Speech synthesis error:', repr(exc), flush=True)
         raise HTTPException(502, 'Speech synthesis unavailable')
+
