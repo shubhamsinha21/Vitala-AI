@@ -13,6 +13,7 @@ from uuid import uuid4
 from app.config import settings
 from app.agent import graph
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+from groq import Groq
 
 # redirects fastapi to template and static files
 
@@ -134,4 +135,32 @@ def chat(
         raise HTTPException(502,'AI service failed. Check server logs, credentials, Pinecone index, and connectivity.')
 
 
+# transcribe route
+@app.post('/api/transcribe')
+
+async def transcribe(file:UploadFile=File(...),authorization:str|None=Header(default=None)):
+    auth(authorization)
     
+    data=await file.read(10_000_001)
+    
+    if len(data)>10_000_000:
+    
+        raise HTTPException(413,'Audio exceeds 10 MB')
+    
+    audio=io.BytesIO(data); audio.name='voice.webm'
+    
+    try:
+        client = Groq(
+            api_key=settings.groq_api_key,
+            timeout=45
+        )
+        
+        result = client.audio.transcriptions.create(
+            model='whisper-large-v3',
+            file=audio
+        )
+        
+        return {'text': result.text}
+
+    except Exception:
+        raise HTTPException(502,'Speech transcription unavailable')
