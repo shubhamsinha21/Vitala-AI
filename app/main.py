@@ -19,3 +19,11 @@ ROOT=Path(__file__).resolve().parent.parent
 app=FastAPI(title='Medical Agent Educational API',version='1.0.0')
 app.add_middleware(CORSMiddleware,allow_origins=settings.allowed_origins.split(','),allow_credentials=False,allow_methods=['GET','POST'],allow_headers=['Authorization','Content-Type'])
 app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
+
+# performing request verification
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1,max_length=4000) # length of msg
+    history: list[dict[str,str]] = Field(default_factory=list,max_length=10)
+    image_data: str | None = None
+    
+# authentication
