@@ -15,6 +15,9 @@ from app.agent import graph
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from groq import Groq
 
+# audio chunking
+import wave
+
 # adding import for image resizing
 from PIL import Image
 
@@ -32,7 +35,7 @@ class ChatRequest(BaseModel):
     image_data: str | None = None 
     
 class SpeakRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=5000)
     
 # authentication
 def auth(authorization: str | None):
@@ -77,140 +80,70 @@ def resize_image(image_bytes: bytes, max_pixels: int = 30_000_000) -> bytes:
     return output.getvalue()
 
 
-def inspect_image(data: str) -> str:
-    """
-    Validate, resize and analyze an uploaded image using Groq Vision.
+def inspect_image(data):
+    if not data:
+        return ''
 
-    - Accepts JPEG, PNG and WebP.
-    - Enforces a 5 MB original image limit.
-    - Resizes images exceeding 30 million pixels.
-    - Preserves aspect ratio and image orientation.
-    """
-
-    # 1. Validate the data URL
-    if not data or "," not in data:
-        raise HTTPException(400, "Invalid image data")
+    if len(data) > 6_700_000:
+        raise HTTPException(400, 'Image exceeds 5 MB')
 
     try:
-        header, payload = data.split(",", 1)
-        mime_type = header.split(";")[0].replace("data:", "").lower()
+        header, payload = data.split(',', 1)
 
-        allowed_types = {
-            "image/jpeg",
-            "image/png",
-            "image/webp"
-        }
+        mime = header.split(';')[0].split(':')[1]
 
-        if mime_type not in allowed_types:
-            raise HTTPException(400, "Unsupported image format")
+        raw = base64.b64decode(payload, validate=True)
 
-        # 2. Check encoded size before decoding
-        if len(payload) > 7_000_000:
-            raise HTTPException(400, "Image exceeds 5 MB")
+        if mime not in ('image/jpeg', 'image/png', 'image/webp') or len(raw) > 5_000_000:
+            raise ValueError('Only JPEG/PNG/WebP under 5MB supported')
 
-        image_bytes = base64.b64decode(payload, validate=True)
+        # Resize image if it exceeds Groq's pixel limit
+        raw = resize_image(raw)
 
-        if len(image_bytes) > 5 * 1024 * 1024:
-            raise HTTPException(400, "Image exceeds 5 MB")
+        # Encode the resized image
+        encoded = base64.b64encode(raw).decode('utf-8')
 
-        # 3. Open and validate image
-        with Image.open(io.BytesIO(image_bytes)) as original:
-            original.verify()
+        # Resized image is now JPEG
+        image_url = f'data:image/jpeg;base64,{encoded}'
 
-        with Image.open(io.BytesIO(image_bytes)) as original:
-            # Apply EXIF orientation before checking dimensions
-            image = ImageOps.exif_transpose(original)
-            image.load()
-
-            # Convert to RGB for JPEG output
-            image = image.convert("RGB")
-
-            # 4. Resize if image exceeds Groq's pixel limit
-            max_pixels = 30_000_000
-
-            width, height = image.size
-            total_pixels = width * height
-
-            if total_pixels > max_pixels:
-                scale = (max_pixels / total_pixels) ** 0.5
-
-                new_width = max(1, int(width * scale))
-                new_height = max(1, int(height * scale))
-
-                image = image.resize(
-                    (new_width, new_height),
-                    Image.Resampling.LANCZOS
-                )
-
-            # 5. Encode the processed image as JPEG
-            output = io.BytesIO()
-
-            image.save(
-                output,
-                format="JPEG",
-                quality=90,
-                optimize=True
-            )
-
-            processed_bytes = output.getvalue()
-
-        encoded_image = base64.b64encode(
-            processed_bytes
-        ).decode("utf-8")
-
-        image_url = f"data:image/jpeg;base64,{encoded_image}"
-
-    except HTTPException:
-        raise
-
-    except Exception:
+    except (ValueError, IndexError) as exc:
         raise HTTPException(
-            400,
-            "Invalid, corrupted or unsupported image"
+            status_code=400,
+            detail=f'Invalid image: {exc}'
         )
 
-    # 6. Send the processed image to Groq Vision
-    try:
-        vision_llm = ChatGroq(
-            model=settings.groq_vision_model,
-            api_key=settings.groq_api_key,
-            timeout=45,
-            max_retries=1
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f'Unable to process image: {exc}'
         )
 
-        message = HumanMessage(
+    client = ChatGroq(
+        model=settings.groq_vision_model,
+        api_key=settings.groq_api_key,
+        timeout=45,
+        max_retries=1
+    )
+
+    # Groq vision model
+    result = client.invoke([
+        HumanMessage(
             content=[
                 {
-                    "type": "text",
-                    "text": (
-                        "Analyze this medical image carefully. "
-                        "Describe only visible observations and relevant "
-                        "features. Do not provide a definitive diagnosis. "
-                        "Mention limitations and recommend professional "
-                        "medical evaluation where appropriate."
-                    )
+                    'type': 'text',
+                    'text': 'Describe only objectively visible medical-relevant features. Do not diagnose, estimate severity, or assert absence of illness. If image unclear, say so.'
                 },
                 {
-                    "type": "image_url",
-                    "image_url": {
-                        "url": image_url
+                    'type': 'image_url',
+                    'image_url': {
+                        'url': image_url
                     }
                 }
             ]
         )
+    ])
 
-        result = vision_llm.invoke([message])
-
-        return result.content or ""
-
-    except Exception as exc:
-        print("Vision analysis error:", repr(exc), flush=True)
-
-        raise HTTPException(
-            502,
-            "Image analysis service unavailable"
-        )
-
+    return result.content or ''
 
 # lets define routes
 
@@ -300,6 +233,46 @@ async def transcribe(file:UploadFile=File(...),authorization:str|None=Header(def
     except Exception:
         raise HTTPException(502,'Speech transcription unavailable')
 
+# splitting text in chunks to get read aloud 
+
+def split_text(text: str, max_chars: int = 200) -> list[str]:
+    """
+    Split text into chunks of at most 200 characters.
+    Prefer sentence boundaries and avoid splitting words.
+    """
+
+    chunks = []
+
+    text = text.strip()
+
+    while text:
+        if len(text) <= max_chars:
+            chunks.append(text)
+            break
+
+        # Look for sentence punctuation within the character limit
+        split_at = max(
+            text.rfind(".", 0, max_chars + 1),
+            text.rfind("!", 0, max_chars + 1),
+            text.rfind("?", 0, max_chars + 1)
+        )
+
+        # Prefer sentence boundaries when reasonably close
+        if split_at < 100:
+            split_at = text.rfind(" ", 0, max_chars + 1)
+
+        # Fallback if no suitable space is found
+        if split_at <= 0:
+            split_at = max_chars
+
+        chunks.append(text[:split_at + (1 if text[split_at:split_at + 1] in ".!?" else 0)].strip())
+
+        text = text[len(chunks[-1]):].strip()
+
+    return chunks
+
+# speak route
+
 
 # speak route
 
@@ -319,23 +292,70 @@ def speak(
         raise HTTPException(503, 'Groq API key not configured')
 
     try:
-        # Groq Orpheus English TTS
-        speech = Groq(
+        # Split the complete answer into chunks of maximum 200 characters
+        chunks = split_text(text)
+
+        client = Groq(
             api_key=settings.groq_api_key,
             timeout=45
-        ).audio.speech.create(
-            model='canopylabs/orpheus-v1-english',
-            voice='troy',
-            input=text,
-            response_format='wav'
         )
 
+        audio_frames = []
+        audio_params = None
+
+        # Generate speech for each chunk
+        for chunk in chunks:
+
+            speech = client.audio.speech.create(
+                model='canopylabs/orpheus-v1-english',
+                voice='troy',
+                input=chunk,
+                response_format='wav'
+            )
+
+            # Read the generated WAV audio bytes
+            audio_bytes = speech.read()
+
+            with wave.open(io.BytesIO(audio_bytes), 'rb') as wav:
+
+                current_params = wav.getparams()
+
+                # Save parameters from the first audio chunk
+                if audio_params is None:
+                    audio_params = current_params
+
+                # Ensure all audio chunks have compatible formats
+                elif (
+                    current_params.nchannels != audio_params.nchannels
+                    or current_params.sampwidth != audio_params.sampwidth
+                    or current_params.framerate != audio_params.framerate
+                    or current_params.comptype != audio_params.comptype
+                ):
+                    raise ValueError('Incompatible audio formats')
+
+                audio_frames.append(
+                    wav.readframes(wav.getnframes())
+                )
+
+        # Combine all WAV audio frames into one WAV file
+        output = io.BytesIO()
+
+        with wave.open(output, 'wb') as combined_wav:
+            combined_wav.setnchannels(audio_params.nchannels)
+            combined_wav.setsampwidth(audio_params.sampwidth)
+            combined_wav.setframerate(audio_params.framerate)
+            combined_wav.setcomptype(
+                audio_params.comptype,
+                audio_params.compname
+            )
+
+            combined_wav.writeframes(b''.join(audio_frames))
+
         return Response(
-            content=speech.content,
+            content=output.getvalue(),
             media_type='audio/wav'
         )
 
     except Exception as exc:
         print('Speech synthesis error:', repr(exc), flush=True)
         raise HTTPException(502, 'Speech synthesis unavailable')
-

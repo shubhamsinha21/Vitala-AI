@@ -154,7 +154,9 @@ $("listen").onclick = async () => {
       headers: { ...headers(), "Content-Type": "application/json" },
       body: JSON.stringify({ text: lastAnswer }),
     });
-    if (!r.ok) throw Error("Speech unavailable");
+    if (!r.ok) {
+    const error = await r.json();
+    throw Error(error.detail || "Speech unavailable");}
     const url = URL.createObjectURL(await r.blob());
     const audio = new Audio(url);
     audio.onended = () => URL.revokeObjectURL(url);
