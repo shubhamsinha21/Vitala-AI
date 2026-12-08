@@ -39,5 +39,9 @@ class State(TypedDict):
 def retrieve(state):
      return {'kb': search_kb(state['question'] + ' ' + state.get('image_description',''))}
  
+def route(state):
+    # search if the kb is missinh/weak or question asks for current recommendations.
+    current = any(w in state['question'].lower() for w in ['latest','current','2026','guideline','updated','new treatment'])
+    return {'route': 'web' if current or not state['kb'] or state['kb'][0]['score'] < 0.62 else 'answer'}
     
     
