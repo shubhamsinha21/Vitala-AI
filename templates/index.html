@@ -1,71 +1,183 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>MedGuide AI</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Vitala AI | Your Health Knowledge Assistant</title>
+
+    <meta
+      name="description"
+      content="Vitala AI helps you explore health information, understand medical topics, and make more informed decisions."
+    />
+    <meta name="theme-color" content="#071a2b" />
+
+    <!-- Vitala AI favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="512x512"
+      href="/static/vitala-icon.png?v=2"
+    />
+    <link
+      rel="shortcut icon"
+      type="image/png"
+      href="/static/vitala-icon.png?v=2"
+    />
+    <link rel="apple-touch-icon" href="/static/vitala-icon.png?v=2" />
+
     <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/app.js" defer></script>
   </head>
+
   <body>
     <main class="app">
-      <header>
-        <div>
-          <h1>✚ MedGuide AI</h1>
-          <p>Medical education • Knowledge base + web research</p>
+      <!-- Header / Branding -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-icon">
+            <!-- Add your generated logo image here later -->
+            <img
+              src="/static/vitala-logo.png"
+              alt="Vitala AI logo"
+              class="brand-logo"
+            />
+          </div>
+
+          <div class="brand-text">
+            <h1>Vitala <span>AI</span></h1>
+            <p>Your Health Knowledge Assistant</p>
+          </div>
         </div>
-        <span id="status">Checking...</span>
+
+        <div class="header-right">
+          <span class="secure-label">
+            <span class="secure-dot"></span>
+            AI Health Assistant
+          </span>
+          <div id="status" class="status">Connecting...</div>
+        </div>
       </header>
-      <div class="notice">
-        Educational guidance only. Not a diagnosis. For severe symptoms, contact
-        emergency services.
-      </div>
-      <section id="messages" aria-live="polite">
-        <article class="bot">
-          Hello! Ask a medical question, upload an image, or use the microphone.
-          I'll cite available sources and explain uncertainty.
-        </article>
+
+      <!-- Medical disclaimer -->
+      <section class="notice">
+        <span class="notice-icon">ⓘ</span>
+        <p>
+          Vitala AI provides health information for educational purposes only.
+          It does not replace professional medical advice, diagnosis, or
+          treatment.
+        </p>
       </section>
-      <div id="preview" hidden>
-        <img id="thumbnail" alt="Selected image" /><button
-          id="remove"
-          type="button"
-        >
-          Remove image ×
-        </button>
-      </div>
-      <form id="chatForm">
-        <textarea
-          id="message"
-          placeholder="Describe your symptoms or ask a question..."
-          rows="2"
-          required
-          maxlength="4000"
-        ></textarea>
-        <div class="toolbar">
-          <label class="action" for="image">📎 Image</label
-          ><input
-            id="image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            hidden
-          /><button class="action" id="camera" type="button">📷 Camera</button
-          ><button class="action" id="mic" type="button">🎤 Voice</button
-          ><button class="action" id="listen" type="button">
-            🔊 Read answer</button
-          ><button id="send" type="submit">Send ➜</button>
+
+      <!-- Chat area -->
+      <section class="chat-section">
+        <div class="chat-heading">
+          <div>
+            <span class="section-eyebrow">YOUR PERSONAL AI ASSISTANT</span>
+            <h2>How can I help you today?</h2>
+          </div>
+
+          <div class="health-symbol" aria-hidden="true">✚</div>
         </div>
-      </form>
-      <details>
-        <summary>API access (optional)</summary>
-        <input id="token" type="password" placeholder="API_TOKEN from .env" />
+
+        <div id="messages" class="messages" aria-live="polite">
+          <article class="bot">
+            <div class="message-content">
+              Hello! I'm Vitala AI. You can ask me health-related questions,
+              explore medical information, or upload an image for general
+              educational information. How can I help you today?
+            </div>
+          </article>
+        </div>
+
+        <!-- Uploaded image preview -->
+        <div id="preview" class="preview" hidden>
+          <img id="thumbnail" alt="Selected image preview" />
+          <button id="remove" type="button" aria-label="Remove image">×</button>
+        </div>
+
+        <!-- Chat input -->
+        <form id="chatForm" class="chat-form">
+          <textarea
+            id="message"
+            placeholder="Ask Vitala AI anything about health..."
+            rows="2"
+            maxlength="4000"
+            required
+          ></textarea>
+
+          <div class="toolbar">
+            <div class="tools-left">
+              <label for="image" class="tool-button" title="Upload an image">
+                <span aria-hidden="true">＋</span>
+                <span>Image</span>
+              </label>
+              <input id="image" type="file" accept="image/*" hidden />
+
+              <button id="camera" type="button" class="tool-button">
+                <span aria-hidden="true">◎</span>
+                Camera
+              </button>
+
+              <button id="mic" type="button" class="tool-button">
+                <span aria-hidden="true">🎙</span>
+                Voice
+              </button>
+
+              <button id="listen" type="button" class="tool-button">
+                <span aria-hidden="true">🔊</span>
+                Listen
+              </button>
+            </div>
+
+            <button id="send" type="submit" class="send-button">
+              Send <span aria-hidden="true">➜</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Optional API access settings -->
+      <details class="api-settings">
+        <summary>
+          <span>API Access Settings</span>
+          <span class="optional">Optional</span>
+        </summary>
+
+        <div class="api-content">
+          <label for="token">API access token</label>
+          <input
+            id="token"
+            type="password"
+            placeholder="Enter API_TOKEN from your .env file"
+            autocomplete="off"
+          />
+          <p>
+            Only required when API token authentication is enabled on the
+            server.
+          </p>
+        </div>
       </details>
-      <video id="video" autoplay playsinline hidden></video>
-      <div id="cameraActions" hidden>
-        <button id="snap" type="button">Capture</button
-        ><button id="closeCamera" type="button">Close camera</button>
-      </div>
-      <canvas id="canvas" hidden></canvas>
+
+      <!-- Camera interface -->
+      <section class="camera-section">
+        <video id="video" autoplay playsinline hidden></video>
+
+        <div id="cameraActions" hidden>
+          <button id="snap" type="button">Capture image</button>
+          <button id="closeCamera" type="button">Close camera</button>
+        </div>
+
+        <canvas id="canvas" hidden></canvas>
+      </section>
+
+      <!-- Footer -->
+      <footer class="footer">
+        <span>Vitala AI</span>
+        <span
+          >Understand Health. Explore Knowledge. Make Informed Decisions.</span
+        >
+      </footer>
     </main>
-    <script src="/static/app.js"></script>
   </body>
 </html>
