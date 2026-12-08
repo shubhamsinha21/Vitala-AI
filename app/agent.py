@@ -107,9 +107,9 @@ builder.add_edge('answer',END)
 conn = sqlite3.connect("medical_memory.db", check_same_thread=False)
 memory = SqliteSaver(conn)
 
+
 # compiling graph
 graph = builder.compile(checkpointer=memory)
-
 
 
 
