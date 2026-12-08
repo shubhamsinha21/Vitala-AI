@@ -27,3 +27,6 @@ class ChatRequest(BaseModel):
     image_data: str | None = None
     
 # authentication
+def auth(authorization: str | None):
+    if settings.api_token and not secrets.compare_digest(authorization or '',f'Bearer {settings.api_token}'):
+        raise HTTPException(status_code=401,detail='Invalid API token')
