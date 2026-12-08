@@ -3,6 +3,9 @@ from pinecone import Pinecone, ServerlessSpec
 from app.config import settings
 from langchain_groq import ChatGroq
 
+# Local multilingual embedding integration
+from langchain_huggingface import HuggingFaceEmbeddings
+
 def clients():
     if not settings.groq_api_key or not settings.pinecone_api_key:
         raise ValueError("API keys for Groq and Pinecone must be set in the environment variables.")    
@@ -11,13 +14,28 @@ def clients():
 def ensure_index():
     _, pc = clients()
     if not pc.has_index(settings.pinecone_index):
-        pc.create_index(name=settings.pinecone_index, dimensio=1536, metric="cosine", spec=ServerlessSpec(cloud='aws', region='us-east-1'))
+        pc.create_index(name=settings.pinecone_index, dimension=1536, metric="cosine", spec=ServerlessSpec(cloud='aws', region='us-east-1'))
     return pc.Index(settings.pinecone_index)
 
-def embed(texts):
-    ai, _ = clients()
-    return [x.embedding for x in ai.embeddings.create(model=settings.groq_embed_model, input=texts).data]
-
+@lru_cache(maxsize=1)
+def embedding_client():
+    return HuggingFaceEmbeddings(
+        model_name=settings.embedding_model,
+        encode_kwargs={"normalize_embeddings": True}
+    )
+    
+def embed_documents(texts):
+    return embedding_client().embed_documents(
+        [f"passage: {text}" for text in texts]
+    )
+    
+# Separate query embedding with E5 query prefix
+def embed_query(query):
+    return embedding_client().embed_query(
+        f"query: {query}"
+    )
+    
+    
 def search_kb(query, top_k=5):
     index = ensure_index()
     vector = embed([query])[0]
