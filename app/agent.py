@@ -103,6 +103,13 @@ builder.add_conditional_edges('route', lambda s:s['route'], {'web': 'web', 'answ
 builder.add_edge('web','answer')
 builder.add_edge('answer',END)
 
+# deinfing sqlite for state memory
+conn = sqlite3.connect("medical_memory.db", check_same_thread=False)
+memory = SqliteSaver(conn)
+
+# compiling graph
+graph = builder.compile(checkpointer=memory)
+
 
 
 
