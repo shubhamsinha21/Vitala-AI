@@ -75,3 +75,13 @@ def inspect_image(data):
     ])
     
     return result.content or ''
+
+# lets define routes
+
+@app.get('/', response_class=HTMLResponse)
+def home():
+    return (ROOT/'templates'/'index.html').read_text(encoding='utf-8')
+
+@app.get('/app/health')
+def health():
+    return {'status':'ok','configured':bool(settings.openai_api_key and settings.pinecone_api_key),'tavily':bool(settings.tavily_api_key)}
