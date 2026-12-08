@@ -17,3 +17,9 @@ def ensure_index():
 def embed(texts):
     ai, _ = clients()
     return [x.embedding for x in ai.embeddings.create(model=settings.groq_embed_model, input=texts).data]
+
+def search_kb(query, top_k=5):
+    index = ensure_index()
+    vector = embed([query])[0]
+    result = index.query(vector=vector, top_k=top_k, include_metadata=True) 
+    return [{'page': m.metadata.get('page'), 'text': m.metadata.get('text',''), 'score': round(m.score,3), 'source': 'Gale Encyclopedia (2002)'} for m in result.matches if m.score >= 0.30]
