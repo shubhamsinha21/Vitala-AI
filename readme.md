@@ -25,7 +25,6 @@ Watch Vitala AI in action:
 
 <!-- **[▶ Watch Full Demo](YOUR_YOUTUBE_VIDEO_URL)**  -->
 
-------------------------------------------------------------------------
 
 ## Architecture/ Flow
 
