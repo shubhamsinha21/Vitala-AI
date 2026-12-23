@@ -21,7 +21,11 @@ create an interactive medical information experience.
 
 Watch Vitala AI in action:
 
-![Vitala AI Demo](docs/images/vitala-demo-thumbnail.png)
+![Vitala AI UI](docs/images/vitala-UI.png)
+
+![Vitala AI Features UI](docs/images/vitala-features.png)
+
+![Vitala AI Working UI](docs/images/working-UI.png)
 
 <!-- **[▶ Watch Full Demo](YOUR_YOUTUBE_VIDEO_URL)**  -->
 
