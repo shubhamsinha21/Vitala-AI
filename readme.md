@@ -25,6 +25,8 @@ Watch Vitala AI in action:
 
 <!-- **[▶ Watch Full Demo](YOUR_YOUTUBE_VIDEO_URL)**  -->
 
+[![Vitala AI Architecture](docs/images/workflow.png)]
+
 ## Overview
 
 Finding reliable and understandable medical information can be
